@@ -1,0 +1,8 @@
+{
+  "name": "Lisandro DK - CRM Inmobiliario",
+  "description": "Plataforma Web Integral para Asesores Inmobiliarios - Gestión de contactos, propiedades y finanzas con estética high-tech.",
+  "requestFramePermissions": [
+    "identity-credentials-get"
+  ],
+  "majorCapabilities": []
+}

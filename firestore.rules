@@ -1,0 +1,172 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // --- TEST CONNECTION ---
+    match /test/connection {
+      allow read: if true; 
+    }
+
+    // --- GLOBAL HELPERS ---
+    function isSignedIn() { return request.auth != null; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isOwner(data) { return isSignedIn() && data.ownerId == request.auth.uid; }
+
+    // --- VALIDATION HELPERS ---
+    function isValidContact(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 200
+        && data.status is string && data.status in ['activo', 'contactado', 'visita', 'negociacion', 'reserva', 'cerrado', 'perdido']
+        && data.ownerId == request.auth.uid;
+    }
+    
+    function isValidFinancialRecord(data) {
+      return data.type in ['income', 'expense']
+        && data.amount is number && data.amount >= 0
+        && data.currency in ['USD', 'ARS']
+        && isOwner(data);
+    }
+
+    function isValidProperty(data) {
+      return data.title is string && data.title.size() > 0
+        && data.price is number && data.price >= 0
+        && isOwner(data);
+    }
+
+    function isValidClosedOperation(data) {
+      return data.propertyTitle is string && data.propertyTitle.size() > 0
+        && data.salePrice is number && data.salePrice >= 0
+        && isOwner(data);
+    }
+
+    function isValidAgentSetting(data) {
+       return data.dailyPointsGoal is number && data.dailyPointsGoal >= 0;
+    }
+
+    function isValidTask(data) {
+      return data.title is string && data.title.size() > 0
+        && data.status in ['pending', 'completed']
+        && isOwner(data);
+    }
+
+    function isValidDocumentTemplate(data) {
+      return data.name is string && data.name.size() > 0
+        && data.type in ["autorizacion", "reserva", "aceptacion", "boleto", "adenda"]
+        && isOwner(data);
+    }
+
+    function isValidLegalDocument(data) {
+      return data.title is string && data.title.size() > 0
+        && data.status in ["draft", "signed", "archived"]
+        && isOwner(data);
+    }
+
+    // Default deny
+    // match /{document=**} {
+    //   allow read, write: if false;
+    // }
+
+    match /contact_types/{typeId} {
+      allow read: if isSignedIn();
+      allow write: if false; // Read-only or system managed
+    }
+
+    match /contacts/{contactId} {
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow get: if isOwner(resource.data);
+      allow create: if isSignedIn() && incoming().ownerId == request.auth.uid;
+      allow update: if isOwner(existing()) && incoming().ownerId == request.auth.uid;
+      allow delete: if isOwner(existing());
+
+      match /interactions/{interactionId} {
+        allow read: if isSignedIn() && get(/databases/$(database)/documents/contacts/$(contactId)).data.ownerId == request.auth.uid;
+        allow create: if isSignedIn() && incoming().ownerId == request.auth.uid 
+                       && incoming().contactId == contactId;
+        allow update, delete: if false; 
+      }
+    }
+
+    match /financial_records/{recordId} {
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow get: if isOwner(resource.data);
+      allow create: if isSignedIn() && isValidFinancialRecord(incoming())
+                     && incoming().isClosed == false;
+      allow update: if isOwner(existing()) && existing().isClosed == false
+                     && isValidFinancialRecord(incoming())
+                     && incoming().ownerId == existing().ownerId;
+      allow delete: if isOwner(existing()) && existing().isClosed == false;
+    }
+
+    match /closed_months/{summaryId} {
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow get: if isOwner(resource.data);
+      allow create: if isSignedIn() && isOwner(incoming());
+      allow update, delete: if false;
+    }
+
+    match /properties/{propertyId} {
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow get: if isOwner(resource.data);
+      allow create: if isSignedIn() && isValidProperty(incoming());
+      allow update: if isOwner(existing()) && isValidProperty(incoming())
+                     && incoming().ownerId == existing().ownerId;
+      allow delete: if isOwner(existing());
+    }
+
+    match /closed_operations/{operationId} {
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow get: if isOwner(resource.data);
+      allow create: if isSignedIn() && isValidClosedOperation(incoming());
+      allow update: if isOwner(existing()) && isValidClosedOperation(incoming())
+                     && incoming().ownerId == existing().ownerId;
+      allow delete: if isOwner(existing());
+    }
+
+    match /agent_settings/{userId} {
+      allow read: if isSignedIn() && request.auth.uid == userId;
+      allow write: if isSignedIn() && request.auth.uid == userId && isValidAgentSetting(incoming());
+    }
+
+    match /business_goals/{goalId} {
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow get: if isOwner(resource.data);
+      allow create: if isSignedIn() && isOwner(incoming());
+      allow update: if isOwner(existing()) && incoming().ownerId == existing().ownerId;
+      allow delete: if isOwner(existing());
+    }
+
+    match /tasks/{taskId} {
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow get: if isOwner(resource.data);
+      allow create: if isSignedIn() && incoming().ownerId == request.auth.uid;
+      allow update: if isOwner(existing()) && incoming().ownerId == request.auth.uid;
+      allow delete: if isOwner(existing());
+    }
+
+    match /achievements/{achievementId} {
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow get: if isOwner(resource.data);
+      allow create: if false; // System generated
+      allow update, delete: if false;
+    }
+
+    match /document_templates/{templateId} {
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow get: if isOwner(resource.data);
+      allow create: if isSignedIn() && isValidDocumentTemplate(incoming());
+      allow update: if isOwner(existing()) && isValidDocumentTemplate(incoming())
+                     && incoming().ownerId == existing().ownerId;
+      allow delete: if isOwner(existing());
+    }
+
+    match /legal_documents/{docId} {
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow get: if isOwner(resource.data);
+      allow create: if isSignedIn() && isValidLegalDocument(incoming());
+      allow update: if isOwner(existing()) && isValidLegalDocument(incoming())
+                     && incoming().ownerId == existing().ownerId;
+      allow delete: if isOwner(existing());
+    }
+  }
+}

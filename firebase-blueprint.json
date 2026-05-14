@@ -1,0 +1,265 @@
+{
+  "entities": {
+    "contact": {
+      "title": "Contact",
+      "description": "Base de datos de contactos del CRM",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Nombre completo" },
+        "phone": { "type": "string", "description": "Teléfono de contacto" },
+        "email": { "type": "string", "format": "email", "description": "Correo electrónico" },
+        "typeId": { "type": "string", "description": "ID del tipo de contacto (vendedor, comprador, etc)" },
+        "source": { "type": "string", "description": "Origen del lead (WhatsApp, referido, portal, etc)" },
+        "birthday": { "type": "string", "format": "date", "description": "Fecha de nacimiento" },
+        "notes": { "type": "string", "description": "Notas internas" },
+        "status": { "type": "string", "enum": ["activo", "contactado", "visita", "negociacion", "reserva", "cerrado", "perdido"], "description": "Estado del contacto" },
+        "ownerId": { "type": "string", "description": "UID del usuario asignado" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "typeId", "status", "ownerId"]
+    },
+    "contact_type": {
+      "title": "Contact Type",
+      "description": "Configuración de tipos de contacto",
+      "type": "object",
+      "properties": {
+        "label": { "type": "string", "description": "Nombre del tipo" },
+        "color": { "type": "string", "description": "Color de etiqueta (HEX)" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["label"]
+    },
+    "interaction": {
+      "title": "Interaction",
+      "description": "Historial de interacciones con contactos",
+      "type": "object",
+      "properties": {
+        "contactId": { "type": "string", "description": "ID del contacto vinculado" },
+        "actionType": { "type": "string", "description": "Tipo de acción (llamada, visita, whatsapp, etc)" },
+        "description": { "type": "string", "description": "Resumen de lo conversado" },
+        "date": { "type": "string", "format": "date-time" },
+        "ownerId": { "type": "string", "description": "UID del usuario que registró la acción" }
+      },
+      "required": ["contactId", "actionType", "description", "date", "ownerId"]
+    },
+    "financial_record": {
+      "title": "Financial Record",
+      "description": "Ingresos y egresos del negocio",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["income", "expense"], "description": "Tipo de registro" },
+        "category": { "type": "string", "enum": ["commission", "fixed_fee", "services", "marketing", "materials", "other"], "description": "Categoría contable" },
+        "amount": { "type": "number", "description": "Monto en moneda original" },
+        "currency": { "type": "string", "enum": ["USD", "ARS"], "description": "Moneda del registro" },
+        "exchangeRate": { "type": "number", "description": "Tipo de cambio aplicado (ARS/USD)" },
+        "amountUsd": { "type": "number", "description": "Monto normalizado a USD para reportes" },
+        "date": { "type": "string", "format": "date", "description": "Fecha del movimiento" },
+        "description": { "type": "string", "description": "Referencia o concepto" },
+        "year": { "type": "number", "description": "Año fiscal" },
+        "month": { "type": "number", "description": "Mes fiscal (1-12)" },
+        "isClosed": { "type": "boolean", "description": "Indica si el mes ya fue cerrado y el dato está congelado" },
+        "ownerId": { "type": "string", "description": "UID del usuario" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["type", "category", "amount", "currency", "amountUsd", "date", "year", "month", "ownerId"]
+    },
+    "closed_month": {
+      "title": "Closed Month",
+      "description": "Resumen histórico de meses cerrados",
+      "type": "object",
+      "properties": {
+        "year": { "type": "number" },
+        "month": { "type": "number" },
+        "totalIncome": { "type": "number" },
+        "totalExpenses": { "type": "number" },
+        "netMargin": { "type": "number" },
+        "closedAt": { "type": "string", "format": "date-time" },
+        "ownerId": { "type": "string" }
+      },
+      "required": ["year", "month", "totalIncome", "totalExpenses", "ownerId"]
+    },
+    "property": {
+      "title": "Property",
+      "description": "Inventario de propiedades",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "type": { "type": "string" },
+        "price": { "type": "number" },
+        "zone": { "type": "string" },
+        "status": { "type": "string" },
+        "bedrooms": { "type": "number" },
+        "bathrooms": { "type": "number" },
+        "m2": { "type": "number" },
+        "ownerId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "type", "price", "ownerId"]
+    },
+    "closed_operation": {
+      "title": "Closed Operation",
+      "description": "Registro de ventas cerradas",
+      "type": "object",
+      "properties": {
+        "propertyTitle": { "type": "string" },
+        "propertyType": { "type": "string" },
+        "zone": { "type": "string" },
+        "buyerName": { "type": "string" },
+        "sellerName": { "type": "string" },
+        "closeDate": { "type": "string" },
+        "salePrice": { "type": "number" },
+        "totalCommission": { "type": "number" },
+        "agentNet": { "type": "number" },
+        "costs": { "type": "array" },
+        "leadSource": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["propertyTitle", "salePrice", "agentNet", "ownerId"]
+    },
+    "agent_setting": {
+      "title": "Agent Setting",
+      "description": "Configuraciones de disponibilidad y metas del agente",
+      "type": "object",
+      "properties": {
+        "availability": { "type": "object" },
+        "dailyPointsGoal": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["availability", "dailyPointsGoal"]
+    },
+    "business_goal": {
+      "title": "Business Goal",
+      "description": "Metas de negocio y KPIs",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string" },
+        "targetValue": { "type": "number" },
+        "currentValue": { "type": "number" },
+        "deadline": { "type": "string", "format": "date-time" },
+        "title": { "type": "string" },
+        "bonusXP": { "type": "number" },
+        "status": { "type": "string" },
+        "ownerId": { "type": "string" }
+      },
+      "required": ["type", "targetValue", "ownerId"]
+    },
+    "task": {
+      "title": "Task",
+      "description": "Tareas de seguimiento y gestión",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "dueDate": { "type": "string", "format": "date-time" },
+        "status": { "type": "string" },
+        "type": { "type": "string" },
+        "points": { "type": "number" },
+        "ownerId": { "type": "string" },
+        "sourceId": { "type": "string" },
+        "completedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "status", "ownerId"]
+    },
+    "achievement": {
+      "title": "Achievement",
+      "description": "Logros desbloqueados por el usuario",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "unlockedAt": { "type": "string", "format": "date-time" },
+        "icon": { "type": "string" },
+        "ownerId": { "type": "string" }
+      },
+      "required": ["code", "title", "ownerId"]
+    },
+    "document_template": {
+      "title": "Document Template",
+      "description": "Plantillas DOCX cargadas por el agente",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "type": { "type": "string", "enum": ["autorizacion", "reserva", "aceptacion", "boleto", "adenda"] },
+        "fileUrl": { "type": "string" },
+        "variables": { "type": "array" },
+        "ownerId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "type", "fileUrl", "ownerId"]
+    },
+    "legal_document": {
+      "title": "Legal Document",
+      "description": "Documentos generados y vinculados",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "type": { "type": "string" },
+        "propertyId": { "type": "string" },
+        "contactIds": { "type": "array" },
+        "data": { "type": "object" },
+        "fileUrl": { "type": "string" },
+        "status": { "type": "string", "enum": ["draft", "signed", "archived"] },
+        "ownerId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "type", "propertyId", "ownerId"]
+    }
+  },
+  "firestore": {
+    "/contacts/{contactId}": {
+      "schema": "contact",
+      "description": "Listado principal de clientes y leads"
+    },
+    "/contact_types/{typeId}": {
+      "schema": "contact_type",
+      "description": "Configuraciones globales de tipos de contacto"
+    },
+    "/contacts/{contactId}/interactions/{interactionId}": {
+      "schema": "interaction",
+      "description": "Subcolección de historial por contacto"
+    },
+    "/financial_records/{recordId}": {
+      "schema": "financial_record",
+      "description": "Libro diario de ingresos y egresos"
+    },
+    "/closed_months/{summaryId}": {
+      "schema": "closed_month",
+      "description": "Histórico de auditoría mensual"
+    },
+    "/properties/{propertyId}": {
+      "schema": "property",
+      "description": "Cartera de propiedades"
+    },
+    "/closed_operations/{operationId}": {
+      "schema": "closed_operation",
+      "description": "Historial de ventas"
+    },
+    "/agent_settings/{userId}": {
+      "schema": "agent_setting",
+      "description": "Configuración por usuario"
+    },
+    "/business_goals/{goalId}": {
+      "schema": "business_goal",
+      "description": "Metas activas"
+    },
+    "/tasks/{taskId}": {
+      "schema": "task",
+      "description": "Gestión de tareas diarias"
+    },
+    "/achievements/{achievementId}": {
+      "schema": "achievement",
+      "description": "Logros del usuario"
+    },
+    "/document_templates/{templateId}": {
+      "schema": "document_template",
+      "description": "Plantillas de documentos legales"
+    },
+    "/legal_documents/{docId}": {
+      "schema": "legal_document",
+      "description": "Documentos generados históricos"
+    }
+  }
+}
